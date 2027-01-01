@@ -2,11 +2,11 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="a8aa476d290b">
+<meta name="build" content="39ae80d11942">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#4db6ac">
 <title>Nhà Kho Phân Loại – Băng Chuyền Thông Minh</title>
-<meta name="description" content="Game trí tuệ: kéo hàng trên băng chuyền vào đúng thùng theo luật – màu, hình, số chẵn lẻ, to nhỏ, rồi luật VÀ, HOẶC, KHÔNG PHẢI. Rèn tư duy phân loại và logic. Chơi bằng bàn tay qua camera hoặc chuột/chạm.">
+<meta name="description" content="Game trí tuệ: kéo hàng trên băng chuyền vào đúng thùng theo luật: chẵn lẻ, hàng chục, hàng đơn vị, VÀ, HOẶC, KHÔNG PHẢI, tính nhẩm rồi xếp. Mỗi lần chơi luật đổi khác. Chơi bằng bàn tay qua camera hoặc chuột/chạm.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap&subset=vietnamese" rel="stylesheet">
 <style>
@@ -65,7 +65,7 @@
     #toast { top:calc(var(--hudh, 90px) + 4px); font-size:13px; max-width:90vw; padding:3px 10px; } }
   .nofs #btnFull { display:none; }
   .pz { display:flex; justify-content:center; gap:8px; margin:10px 0 0; } .pz .btn { margin:0; font-size:16px; padding:8px 14px; }
-  
+  .chs { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; margin:8px 0 2px; } .chs button { font:inherit; font-size:20px; line-height:1.15; color:#fff; background:rgba(0,0,0,.24); border:2.5px solid transparent; border-radius:12px; padding:5px 1px; cursor:pointer; min-height:46px; } .chs small { display:block; font-size:12px; font-weight:700; line-height:1.15; } .chs .on { border-color:var(--a); background:rgba(255,255,255,.18); } .lv .hide { display:none; } @media (max-width:560px) { .chs { grid-template-columns:repeat(3,1fr); } .chs button { min-height:42px; padding:3px 1px; } }
   @media (prefers-reduced-motion:reduce) { #card { animation:none; } #btnHint.pulse { animation:none; } }
   @media (max-width:560px) { #card { padding:14px 12px; border-radius:20px; } .btn { padding:8px 14px 6px; font-size:17px; } .row.play .btn { font-size:15px; padding:12px 6px; } .lv { grid-template-columns:repeat(auto-fill, minmax(44px, 1fr)); } .lv div { font-size:16px; } .stat { font-size:13px; } .pill { font-size:13px; padding:4px 8px; } #cam { width:116px; height:87px; } .hbtn { min-width:36px; height:36px; font-size:15px; } }
 </style>
@@ -82,6 +82,7 @@
   /* ---- Giảm tải cho điện thoại, để trình duyệt không đóng trang giữa chừng ----
      1. giới hạn độ phân giải khi vẽ (mắt thường không thấy khác), 2. không vẽ quá 60 hình/giây, mở bảng lâu thì 30,
      3. trang bị đóng đột ngột: ghi lại, lần sau tự chạy nhẹ hơn và mở lại đúng màn đang chơi. */
+  let been = false; try { been = localStorage.getItem('apf_run_' + SLUG) !== null; } catch (e) { } // đã từng mở game này trên máy
   if (!isHome) {
     const RUN = 'apf_run_' + SLUG, old = LS.get(RUN, null), small = Math.min(screen.width, screen.height) < 1100 && matchMedia('(pointer: coarse)').matches;
     LS.set(RUN, null);
@@ -271,17 +272,21 @@
   const myBuild = () => { const m = document.querySelector('meta[name="build"]'); return m ? m.content : ''; };
   let lastChk = 0, shown = false;
   async function check() {
-    const mine = myBuild(); if (!mine || shown || !/github\.io$/.test(location.hostname) && !window.APF_TEST) return; if (Date.now() - lastChk < 4 * 60e3) return; lastChk = Date.now();
+    const mine = myBuild(); if (!mine || shown || !/github\.io$/.test(location.hostname) && !window.APF_TEST) return; if (Date.now() - lastChk < 45e3) return; lastChk = Date.now();
     try { const r = await fetch(location.pathname, { cache: 'no-store', headers: { Range: 'bytes=0-2047' } }); const tx = await r.text(); const m = tx.match(/<meta name="build" content="([^"]+)"/);
       if (m && m[1] !== mine) showUpd(); } catch (e) { }
   }
-  function showUpd() { if (shown) return; shown = true; const b = document.createElement('button'); b.id = 'apfUpd'; if (isHome) b.className = 'home';
+  function showUpd() { if (shown) return; shown = true; const o = document.getElementById('apfUpd'); if (o) o.remove(); const b = document.createElement('button'); b.id = 'apfUpd'; if (isHome) b.className = 'home';
     b.innerHTML = `${BONG('happy')}<span>✨ Có bản mới – chạm để cập nhật</span>`; document.body.appendChild(b); requestAnimationFrame(() => requestAnimationFrame(() => b.classList.add('show')));
     b.onclick = async () => { b.querySelector('span').textContent = '⏳ Đang cập nhật…';
       try { if (window.caches) for (const k of await caches.keys()) { const c = await caches.open(k); await c.delete(location.pathname); } await fetch(location.pathname, { cache: 'reload' }); } catch (e) { }
       location.reload(); }; }
   window.apfShowUpdate = showUpd;
-  addEventListener('load', () => setTimeout(check, 2500));
+  /* trang đã tự lấy bản mới lúc mở: báo cho biết, rồi tự ẩn */
+  function saidUpd() { const mine = myBuild(); if (!mine || isHome) return; const k = 'apf_build_' + SLUG, old = LS.get(k, null); LS.set(k, mine); if (shown || (old ? old === mine : !been)) return;
+    const b = document.createElement('button'); b.id = 'apfUpd'; b.innerHTML = `${BONG('happy')}<span>✨ Đã cập nhật bản mới</span>`; document.body.appendChild(b); const bye = () => { b.classList.remove('show'); setTimeout(() => b.remove(), 500); }; b.onclick = bye; setTimeout(() => b.classList.add('show'), 60); setTimeout(bye, 6000); }
+  addEventListener('load', () => { setTimeout(saidUpd, 1500); setTimeout(check, 2500); });
+  setInterval(() => { if (!document.hidden) check(); }, 60e3); // trang mở sẵn lâu vẫn biết có bản mới
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
 
   /* ---- Thanh nút trong game: luôn gọn trên một dòng ----
@@ -818,7 +823,8 @@ function boot() { if (!document.fullscreenEnabled) document.body.classList.add('
 'use strict';
 /* =====================================================================
    NHÀ KHO PHÂN LOẠI – kiện hàng chạy trên băng chuyền, kéo vào đúng
-   thùng theo luật: màu, hình, số chẵn/lẻ, to/nhỏ, VÀ, HOẶC, KHÔNG PHẢI.
+   thùng theo luật: số, hình, màu, VÀ, HOẶC, KHÔNG PHẢI, tính rồi xếp.
+   6 chặng, 24 ca; mỗi lần chơi đổi màu, hình, con số trong luật và kiện hàng.
    ===================================================================== */
 const COLS = [{ n: 'đỏ', c: '#e53935' }, { n: 'vàng', c: '#fdd835' }, { n: 'xanh lá', c: '#43a047' }, { n: 'xanh dương', c: '#1e88e5' }, { n: 'xám', c: '#cfd8dc' }];
 const SHPS = ['tròn', 'vuông', 'tam giác', 'sao'];
@@ -830,31 +836,67 @@ const Ev = P('Số chẵn', it => it.num % 2 === 0, [['t', '2 4 6 8']]), Od = P(
 const Big = P('Hàng to', it => it.big, [['t', 'TO']]), Small = P('Hàng nhỏ', it => !it.big, [['t', 'nhỏ']]);
 const Lt = n => P('Số nhỏ hơn ' + n, it => it.num < n, [['t', '< ' + n]]), Gt = n => P('Số lớn hơn ' + n, it => it.num > n, [['t', '> ' + n]]), Eq = n => P('Số ' + n, it => it.num === n, [['t', '= ' + n]]);
 const Rg = (a, b) => P(`Số từ ${a} đến ${b}`, it => it.num >= a && it.num <= b, [['t', a + '…' + b]]);
-const D3 = P('Chia hết cho 3', it => it.num % 3 === 0, [['t', '3 6 9']]);
+const TU = P('Hàng chục lớn hơn hàng đơn vị', it => Math.floor(it.num / 10) > it.num % 10, [['t', 'chục > đơn vị']]), UT = P('Hàng chục bé hơn hàng đơn vị', it => Math.floor(it.num / 10) < it.num % 10, [['t', 'chục < đơn vị']]);
+const S10 = (a) => P(`Hai chữ số cộng lại bằng ${a}`, it => Math.floor(it.num / 10) + it.num % 10 === a, [['t', `▢ + ▢ = ${a}`]]);
+const K = p => P(p.lab.replace(/^Số/, 'Kết quả'), p.f, p.ic); // nhãn cho kiện ghi phép tính
 const lc = s => s.charAt(0).toLowerCase() + s.slice(1);
-const Not = p => P(p.lab.startsWith('Chia hết') ? 'Không ' + lc(p.lab) : 'Không phải ' + lc(p.lab), it => !p.f(it), p.ic.map(i => [...i, 'neg']));
+const Not = p => P('Không phải ' + lc(p.lab), it => !p.f(it), p.ic.map(i => [...i, 'neg']));
 const And = (a, b) => P(a.lab + ' và ' + lc(b.lab), it => a.f(it) && b.f(it), [...a.ic, ['t', '+'], ...b.ic]);
 const Or = (a, b) => P(a.lab + ' hoặc ' + lc(b.lab), it => a.f(it) || b.f(it), [...a.ic, ['t', '/'], ...b.ic]);
 const REST = 'REST';
-const RULES = [
-  () => [C(0), C(3)], () => [C(0), C(1), C(2)], () => [Sh(0), Sh(1)], () => [Sh(0), Sh(1), Sh(2)], () => [C(0), C(1), C(2), C(3)],
-  () => [Ev, Od], () => [Big, Small], () => [Sh(0), Sh(1), Sh(2), Sh(3)], () => [Lt(5), Eq(5), Gt(5)], () => [C(0), Not(C(0))],
-  () => [And(C(0), Sh(0)), REST], () => [And(Big, Ev), Small, And(Big, Od)], () => [Or(C(2), C(3)), Or(C(0), C(1))], () => [And(Sh(0), C(3)), Sh(1), REST], () => [Rg(3, 6), Not(Rg(3, 6))],
-  () => [And(C(0), Sh(0)), And(C(0), Not(Sh(0))), And(Not(C(0)), Sh(0)), REST], () => [Gt(6), Lt(4), Rg(4, 6)], () => [Or(Sh(3), Sh(0)), Or(Sh(1), Sh(2))], () => [And(Big, C(0)), And(Small, C(0)), Not(C(0))], () => [And(Ev, C(2)), And(Od, C(2)), Not(C(2))],
-  () => [And(Not(Sh(0)), Not(C(0))), REST], () => [And(C(1), Gt(5)), And(C(1), Lt(6)), Not(C(1))], () => [And(Big, Ev), And(Big, Od), And(Small, Ev), And(Small, Od)], () => [And(Sh(2), Big), And(Sh(3), Small), And(Ev, C(3)), REST]
+const ri = (R, a, b) => a + Math.floor(R() * (b - a + 1)), mix = (R, a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+/* Mỗi ca: r(c, s, R) trả về các thùng (c: màu đã trộn, s: hình đã trộn), mx: số lớn nhất, ex: kiểu phép tính ghi trên kiện (as cộng trừ, m2 bảng 2 và 5, m3 bảng 3 và 4, md nhân chia). */
+const X4 = [
+  (c, s, R) => [And(Big, Ev), And(Big, Od), And(Small, Ev), And(Small, Od)],
+  (c, s) => [And(s[0], Big), And(s[1], Small), And(Ev, c[0]), REST],
+  (c, s, R) => { const a = 10 * ri(R, 4, 6); return [And(c[0], Gt(a)), And(c[0], Not(Gt(a))), And(Ev, Not(c[0])), And(Od, Not(c[0]))]; },
+  (c, s) => [And(s[0], Not(c[0])), And(s[0], c[0]), And(Od, Not(s[0])), And(Ev, Not(s[0]))],
+  (c, s) => [And(Or(c[0], c[1]), Big), And(Or(c[0], c[1]), Small), And(Od, Or(c[2], c[3])), And(Ev, Or(c[2], c[3]))]
 ];
-const LEVELS = RULES.map((r, i) => ({ seed: 9100 + i * 211, n: Math.min(22, 10 + Math.floor(i / 2)), speed: 46 + i * 3.2, gap: Math.max(1.5, 3.4 - i * 0.08) }));
+const LEVELS = [
+  { mx: 50, r: () => [Ev, Od] },
+  { mx: 50, r: (c, s) => [And(c[0], s[0]), REST] },
+  { mx: 100, r: (c, s, R) => { const a = 10 * ri(R, 2, 4), b = 10 * ri(R, 6, 8); return [Lt(a), Rg(a, b), Gt(b)]; } },
+  { mx: 50, r: () => [And(Big, Ev), Small, And(Big, Od)] },
+  { mx: 99, mn: 10, r: () => [TU, UT] },
+  { ex: 'as', mx: 20, r: (c, s, R) => { const a = ri(R, 11, 14), b = ri(R, 7, 9); return [b, a, a + 3].map(v => K(Eq(v))); } },
+  { mx: 99, mn: 10, r: (c, s, R) => [S10(ri(R, 7, 11)), REST] },
+  { ex: 'm2', r: () => [K(Lt(15)), K(Rg(15, 25)), K(Gt(25))] },
+  { mx: 50, r: c => [Or(c[0], c[1]), And(Ev, Or(c[2], c[3])), And(Od, Or(c[2], c[3]))] },
+  { mx: 100, r: (c, s) => [And(Ev, c[0]), And(Od, c[0]), Not(c[0])] },
+  { mx: 50, r: (c, s) => [And(c[0], s[0]), And(c[0], Not(s[0])), And(s[0], Not(c[0])), REST] },
+  { mx: 50, r: (c, s) => [Or(c[0], s[0]), REST] },
+  { mx: 50, r: (c, s) => [And(Not(s[0]), Not(c[0])), REST] },
+  { mx: 100, r: (c, s, R) => { const a = 10 * ri(R, 4, 6); return [And(c[0], Gt(a)), And(c[0], Not(Gt(a))), Not(c[0])]; } },
+  { mx: 50, r: (c, s) => [And(Small, Not(c[0])), And(Big, Not(s[0])), REST] },
+  { mx: 100, r: (c, s, R) => { const a = 10 * ri(R, 2, 4), p = Rg(a, a + 30); return [And(Ev, Not(p)), And(Od, Not(p)), p]; } },
+  { ex: 'as', mx: 100, r: (c, s, R) => { const a = 10 * ri(R, 4, 6); return [K(Lt(a)), K(Gt(a))]; } },
+  { ex: 'as', mx: 60, r: () => [K(Ev), K(Od)] },
+  { ex: 'm3', r: (c) => [K(Lt(15)), K(Rg(15, 25)), K(Gt(25))] },
+  { ex: 'md', r: c => [And(K(Ev), c[0]), And(K(Od), c[0]), Not(c[0])] },
+  { mx: 100, r: X4[0] }, { mx: 50, r: X4[1] }, { mx: 100, r: (c, s, R) => X4[R() < 0.5 ? 2 : 3](c, s, R) },
+  { ex: 'md', r: (c, s, R) => [And(K(Ev), c[0]), And(K(Od), c[0]), And(K(Lt(12)), Not(c[0])), And(K(Gt(11)), Not(c[0]))] }
+].map((L, i) => ({ ...L, n: L.ex ? 10 + Math.floor(i / 8) : Math.min(20, 12 + Math.floor(i / 3)), speed: L.ex ? 46 : 52 + i * 1.6, gap: L.ex ? 5 : Math.max(2.5, 3.5 - i * 0.045) }));
+const CHAPS = [['📦', 'Làm quen'], ['🔢', 'Con số'], ['🔗', 'Và, Hoặc'], ['🚫', 'Không phải'], ['🧮', 'Tính rồi xếp'], ['🏆', 'Trùm kho']];
+// số và dòng chữ ghi trên kiện hàng
+function mkNum(L, R) {
+  const mx = L.mx || 50; if (!L.ex) return { num: ri(R, L.mn || 1, mx) };
+  if (L.ex === 'as') { const v = ri(R, 5, mx - 2); if (R() < 0.5) { const a = ri(R, 2, v - 2); return { num: v, txt: `${a}+${v - a}` }; } const b = ri(R, 2, mx - v); return { num: v, txt: `${v + b}−${b}` }; }
+  const T = L.ex === 'm2' ? [2, 5] : L.ex === 'm3' ? [3, 4] : [2, 3, 4, 5], k = T[ri(R, 0, T.length - 1)], m = ri(R, 2, 10); return L.ex === 'md' && R() < 0.4 ? { num: m, txt: `${k * m}:${k}` } : { num: k * m, txt: `${k}×${m}` };
+}
+let chap = 0;
 let LV = 0, lv = null, bins = [], items = [], queue = [], spawnT = 0, belt = 0, drag = null, miss = 0, good = 0, done = 0, won = false, startT = 0, banner = null, parts = [], bgCv = null, shake = 0;
 let BY = 0, BH = 50, BX0 = 0, BX1 = 0, IS = 40;
 const prog = loadLS('nkpl_prog', { stars: {}, best: {} });
 
 function loadLevel(i) {
-  LV = i; lv = LEVELS[i]; const raw = RULES[i](); const others = raw.filter(r => r !== REST);
+  LV = i; lv = LEVELS[i]; const Rn = mulberry(Math.floor(Math.random() * 2 ** 31)), rs = lv.r(mix(Rn, [0, 1, 2, 3]).map(C), mix(Rn, [0, 1, 2, 3]).map(Sh), Rn), others = mix(Rn, rs.filter(r => r !== REST)), raw = rs.includes(REST) ? [...others, REST] : others;
   bins = raw.map((r, k) => r === REST ? { ...P('Còn lại (không thuộc thùng nào khác)', it => !others.some(o => o.f(it)), [['t', '…']]), cnt: 0, flash: 0 } : { ...r, cnt: 0, flash: 0 });
-  const Rn = mulberry(lv.seed); queue = [];
-  for (let k = 0; k < lv.n; k++) { const target = k % bins.length === 0 ? Math.floor(Rn() * bins.length) : (k + Math.floor(Rn() * bins.length)) % bins.length;
-    for (let a = 0; a < 400; a++) { const it = { col: Math.floor(Rn() * 4), shp: Math.floor(Rn() * 4), num: 1 + Math.floor(Rn() * 9), big: Rn() < 0.5 }; const m = bins.filter(b => b.f(it)); if (m.length === 1 && m[0] === bins[target]) { queue.push(it); break; } } }
+  queue = []; const plan = mix(Rn, Array.from({ length: lv.n }, (_, k) => k % bins.length)); // chia đều kiện cho các thùng, không thùng nào trống
+  for (let k = 0; k < lv.n; k++) { const target = plan[k];
+    for (let a = 0; a < 6000; a++) { const it = { col: Math.floor(Rn() * 4), shp: Math.floor(Rn() * (lv.ex ? 2 : 4)), ...mkNum(lv, Rn), big: lv.ex ? true : Rn() < 0.5 }; if (queue.length && (it.txt || it.num) === (queue[queue.length - 1].txt || queue[queue.length - 1].num)) continue; const m = bins.filter(b => b.f(it)); if (m.length === 1 && m[0] === bins[target]) { queue.push(it); break; } } }
   items = []; spawnT = 0.4; drag = null; miss = 0; good = 0; done = 0; won = false; parts = []; startT = performance.now(); layout(); banner = { text: `Ca làm ${i + 1}`, t: 0 }; updHud();
+  const T = { 4: '🔢 Số 52: hàng chục là 5, hàng đơn vị là 2.', 8: '🔗 VÀ: phải đúng cả hai điều. HOẶC: chỉ cần đúng một điều.', 12: '🚫 Dấu gạch đỏ nghĩa là KHÔNG PHẢI.', 16: '🧮 Kiện hàng ghi phép tính. Tính nhẩm trước rồi mới xếp!' }; if (T[i]) toast(T[i], 4500);
   if (i === 0) toast('📦 Kéo kiện hàng trên băng chuyền thả vào đúng thùng – đọc luật ghi trên thùng nhé!', 6000);
 }
 function updHud() { setHud(`<div class="pill">🏭 Ca <b>${LV + 1}</b></div><div class="pill">📦 <b>${done}/${lv.n}</b></div><div class="pill">✅ <b>${good}</b></div><div class="pill">❌ <b>${miss}</b></div>`); }
@@ -883,7 +925,7 @@ function up(x, y) {
   if (!drag) return; const it = drag; drag = null; bins.forEach(q => q.hov = false); const b = binAt(it.x, it.y);
   if (!b) { it.st = 'back'; it.ty = BY; sfx.pick(); return; }
   if (b.f(it)) { it.st = 'drop'; it.bin = b; it.t = 0; good++; b.cnt++; b.flash = 1; sfx.drop(b.x + b.w / 2); if (window.FX) FX.progress(good % 8); finishOne(); }
-  else { miss++; it.st = 'back'; it.ty = BY; b.bad = 1; shake = 0.35; sfx.bad(); const right = bins.find(q => q.f(it)); toast(`🤔 Thùng này nhận: ${b.lab}. Kiện này hợp với: ${right ? right.lab : '?'}`, 2800); updHud(); }
+  else { miss++; it.st = 'back'; it.ty = BY; b.bad = 1; shake = 0.35; sfx.bad(); const right = bins.find(q => q.f(it)); toast(`🤔 ${it.txt ? `${it.txt.replace(/([+−×:])/, ' $1 ')} = ${it.num}. ` : ''}Thùng này nhận: ${b.lab}. Kiện này hợp với: ${right ? right.lab : '?'}`, 3400); updHud(); }
 }
 
 /* ---------------- vẽ ---------------- */
@@ -910,16 +952,21 @@ function buildBg() {
 }
 function shapePath(c, shp, r) { c.beginPath(); if (shp === 0) c.arc(0, 0, r, 0, TAU); else if (shp === 1) roundRect(c, -r * 0.9, -r * 0.9, r * 1.8, r * 1.8, r * 0.22); else if (shp === 2) { c.moveTo(0, -r * 1.05); c.lineTo(r * 1.1, r * 0.82); c.lineTo(-r * 1.1, r * 0.82); c.closePath(); } else { for (let k = 0; k < 10; k++) { const aa = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.5 : r * 1.1; c.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); } c.closePath(); } }
 function drawShape(c, it, x, y, s, a) {
-  const col = COLS[it.col].c, r = s * (it.big ? 0.5 : 0.34), lw = Math.max(2, r * 0.13); c.save(); c.translate(x, y); if (a) c.rotate(a);
+  const col = COLS[it.col].c, r = s * (it.txt ? 0.6 : it.big ? 0.5 : 0.34), lw = Math.max(2, r * 0.13); c.save(); c.translate(x, y); if (a) c.rotate(a);
   c.fillStyle = 'rgba(43,38,32,0.28)'; c.beginPath(); c.ellipse(2, r * 1.0, r * 1.0, r * 0.22, 0, 0, TAU); c.fill();
   c.save(); c.translate(0, Math.max(2.5, r * 0.12)); shapePath(c, it.shp, r); c.fillStyle = INK; c.fill(); c.restore();
   shapePath(c, it.shp, r); c.fillStyle = col; c.fill(); c.lineJoin = 'round'; c.lineWidth = lw; c.strokeStyle = INK; c.stroke();
   c.save(); shapePath(c, it.shp, r); c.clip(); c.fillStyle = 'rgba(255,255,255,0.38)'; c.beginPath(); c.ellipse(-r * 0.3, -r * 0.45, r * 0.45, r * 0.2, -0.5, 0, TAU); c.fill(); c.restore();
-  if (it.num !== '') { const fs = r * (it.shp === 2 ? 0.8 : it.shp === 3 ? 0.78 : 1.0), ty = it.shp === 2 ? r * 0.28 : r * 0.06; c.font = `800 ${fs}px "Baloo 2", "Segoe UI", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = Math.max(2.5, fs * 0.16); c.strokeStyle = INK; c.strokeText(it.num, 0, ty); c.fillStyle = '#fff'; c.fillText(it.num, 0, ty); }
+  const lb = String(it.txt || it.num); if (lb) { const fs = Math.min(r * (it.shp === 2 ? 0.8 : it.shp === 3 ? 0.78 : 1.0), r * 1.72 / (lb.length * 0.56)), ty = it.shp === 2 ? r * 0.28 : r * 0.06; c.font = `800 ${fs}px "Baloo 2", "Segoe UI", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = Math.max(2.5, fs * 0.16); c.strokeStyle = INK; c.strokeText(lb, 0, ty); c.fillStyle = '#fff'; c.fillText(lb, 0, ty); }
   c.restore();
 }
-function drawChips(c, ic, x, y, h, maxW) { // vẽ dãy biểu tượng luật ở giữa (x,y)
-  const wf = hh => ic.map(i => i[0] === 't' ? Math.max(hh, (i[1] === '/' ? 4 : i[1] === '+' ? 2 : i[1].length) * hh * 0.45 + hh * 0.4) : hh * 1.1); let w = wf(h); const tw = w.reduce((a, b) => a + b + 4, -4); if (maxW && tw > maxW) { h *= maxW / tw; w = wf(h); } let cx = x - w.reduce((a, b) => a + b + 4, -4) / 2;
+const chipW = (c, i, h) => { if (i[0] !== 't') return h * 1.1; c.font = `800 ${h * 0.58}px "Baloo 2", "Segoe UI", sans-serif`; return c.measureText(i[1] === '/' ? 'hoặc' : i[1] === '+' ? 'và' : i[1]).width + h * 0.3; };
+function chipRows(c, ic, h, maxW) { // vừa một dòng thì thu nhỏ vừa phải, không vừa thì xuống dòng
+  const sum = hh => ic.reduce((a, i) => a + chipW(c, i, hh) + 4, -4); for (let hh = h; hh >= 21; hh -= 1) if (sum(hh) <= maxW) return { h: hh, rows: [ic] };
+  const hh = Math.min(h, 24), rows = [[]]; let x = 0; for (const i of ic) { const w = chipW(c, i, hh) + 4; if (x + w > maxW + 4 && rows[rows.length - 1].length) { rows.push([]); x = 0; } rows[rows.length - 1].push(i); x += w; } return { h: hh, rows };
+}
+function drawChips(c, ic, x, y, h) { // vẽ dãy biểu tượng luật ở giữa (x,y)
+  const w = ic.map(i => chipW(c, i, h)); let cx = x - w.reduce((a, b) => a + b + 4, -4) / 2;
   ic.forEach((i, k) => { const ww = w[k], mx = cx + ww / 2; if (i[0] === 'c') { c.fillStyle = COLS[i[1]].c; c.beginPath(); c.arc(mx, y, h * 0.42, 0, TAU); c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
     else if (i[0] === 's') drawShape(c, { col: 4, shp: i[1], num: '', big: true }, mx, y, h * 0.85);
     else { c.fillStyle = i[1] === '+' || i[1] === '/' ? '#c0392b' : INK; c.font = `800 ${h * 0.58}px "Baloo 2", "Segoe UI", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i[1] === '/' ? 'hoặc' : i[1] === '+' ? 'và' : i[1], mx, y + 1); }
@@ -939,8 +986,8 @@ function drawBin(c, b, t) {
   if (b.bad > 0) { c.fillStyle = `rgba(239,83,80,${b.bad * 0.55})`; roundRect(c, b.x, b.y, b.w, b.h, 10); c.fill(); }
   // thẻ luật
   const pw = b.w * 0.88, px = b.x + (b.w - pw) / 2, py = b.y + 10 * U, ph = b.h * 0.64; c.fillStyle = INK; roundRect(c, px, py + 4, pw, ph, 10); c.fill(); c.fillStyle = CREAM; roundRect(c, px, py, pw, ph, 10); c.fill(); c.lineWidth = 2.5; c.strokeStyle = INK; c.stroke();
-  const ch = clamp(ph * 0.3, 20, 46); c.fillStyle = INK; const fs = clamp(pw * 0.11, 13, 22); c.font = `700 ${fs}px "Baloo 2", "Segoe UI", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'top'; const ls = wrap(c, b.lab, pw - 10).slice(0, 3), blk = ch * 1.5 + ls.length * fs * 1.12, oy = py + Math.max(6, (ph - blk) / 2);
-  drawChips(c, b.ic, b.x + b.w / 2, oy + ch * 0.6, ch, pw - 10); c.fillStyle = INK; c.font = `700 ${fs}px "Baloo 2", "Segoe UI", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'top'; ls.forEach((l, k) => c.fillText(l, b.x + b.w / 2, oy + ch * 1.4 + k * fs * 1.12));
+  const ch = clamp(ph * 0.3, 20, 46); c.fillStyle = INK; const cr = chipRows(c, b.ic, ch, pw - 10), cu = ch * 1.5 + (cr.rows.length - 1) * cr.h * 1.2; c.fillStyle = INK; let fs = clamp(pw * 0.11, 13, 22), ls; for (;; fs--) { c.font = `700 ${fs}px "Baloo 2", "Segoe UI", sans-serif`; ls = wrap(c, b.lab, pw - 8); if (fs <= 9 || cu + ls.length * fs * 1.12 <= ph - 8) break; } c.textAlign = 'center'; c.textBaseline = 'top'; const blk = cu + ls.length * fs * 1.12, oy = py + Math.max(6, (ph - blk) / 2);
+  cr.rows.forEach((r, k) => drawChips(c, r, b.x + b.w / 2, oy + ch * 0.6 + k * cr.h * 1.2, cr.h)); c.fillStyle = INK; c.font = `700 ${fs}px "Baloo 2", "Segoe UI", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'top'; ls.forEach((l, k) => c.fillText(l, b.x + b.w / 2, oy + cu - ch * 0.1 + k * fs * 1.12));
   // huy hiệu đếm
   const br = clamp(b.h * 0.1, 13, 20), bx = b.x + b.w / 2, by = b.y + b.h - br - 8 * U; c.fillStyle = INK; c.beginPath(); c.arc(bx, by + 3, br, 0, TAU); c.fill(); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(bx, by, br, 0, TAU); c.fill(); c.lineWidth = 2; c.strokeStyle = INK; c.stroke();
   c.fillStyle = INK; c.font = `800 ${br * 1.05}px "Baloo 2", "Segoe UI", sans-serif`; c.textBaseline = 'middle'; c.fillText(b.cnt, bx, by + 1);
@@ -956,19 +1003,22 @@ const sfx = {
 // gợi ý: đọc giúp kiện sắp hết băng chuyền rồi chỉ thùng hợp với nó
 function depotHint() {
   const it = items.filter(i => i.st === 'belt' && i.x > IS * 0.5).sort((a, b) => b.x - a.x)[0]; if (!it) return 'Chờ kiện hàng tiếp theo nhé!'; const b = bins.find(q => q.f(it));
-  return [{ from: () => [it.x, it.y], to: () => [b.x + b.w / 2, b.y + b.h * 0.4], kind: 'drag', text: `💡 Kiện này: ${COLS[it.col].n}, hình ${SHPS[it.shp]}, số ${it.num}, ${it.big ? 'to' : 'nhỏ'} → hợp thùng “${b.lab}”` }];
+  return [{ from: () => [it.x, it.y], to: () => [b.x + b.w / 2, b.y + b.h * 0.4], kind: 'drag', text: `💡 Kiện này: màu ${COLS[it.col].n}, hình ${SHPS[it.shp]}, ${it.txt ? 'ghi ' + it.txt + ' = ' + it.num : 'số ' + it.num + ', ' + (it.big ? 'to' : 'nhỏ')} → hợp thùng “${b.lab}”` }];
 }
 const GAME = {
+  chOf: i => Math.floor(i / 4),
   hint: depotHint,
   id: 'nkpl', title: '🏭 NHÀ KHO PHÂN LOẠI', hands: 1, tempo: 112, player: 'Thủ kho nhí', boardTitle: 'Tổng điểm các ca', fmt: s => s + ' điểm', amb: 'factory',
   tempoMul: () => 0.9 + Math.min(0.5, items.filter(it => it.st === 'belt' && it.x > W * 0.6).length * 0.15),
   camHint: '🤏 Chụm tay vào kiện hàng để nhấc, đưa tới thùng rồi mở tay để thả',
   tutorial: () => [{ from: () => { const it = items.find(i => i.st === 'belt'); return it ? [it.x, it.y] : [W * 0.3, BY + BH / 2]; }, to: () => { const it = items.find(i => i.st === 'belt'), b = it && bins.find(q => q.f(it)) || bins[0]; return [b.x + b.w / 2, b.y + b.h * 0.4]; }, kind: 'drag', text: '📦 Nhấc kiện hàng, thả vào thùng có luật đúng với kiện hàng' }],
-  menu() { let c0 = 0; while (c0 < LEVELS.length - 1 && prog.stars[c0]) c0++; GAME.sel = c0;
-    showCard(`<h1>🏭 NHÀ KHO PHÂN LOẠI</h1><p class="sub">Kiện hàng chạy trên băng chuyền – nhấc từng kiện thả vào đúng thùng theo luật ghi trên thùng</p>
-      <div class="lv">${LEVELS.map((L, i) => `<div class="${unlocked(i) ? '' : 'lock'} ${i === c0 ? 'cur' : ''}" data-act="lv" data-i="${i}">${unlocked(i) ? i + 1 : '🔒'}<small>${'★'.repeat(prog.stars[i] || 0) || '&nbsp;'}</small></div>`).join('')}</div>${menuButtons()}
-      <ul class="how"><li><b>Kéo</b> kiện hàng trên băng chuyền thả vào thùng đúng luật. Mỗi kiện có <b>màu</b>, <b>hình</b>, <b>con số</b> và <b>to/nhỏ</b>.</li><li>Ca sau có luật khó hơn: <b>VÀ</b> (đúng cả hai), <b>HOẶC</b> (đúng một trong hai), <b>KHÔNG PHẢI</b> (gạch đỏ), <b>Còn lại</b>.</li><li>Để kiện rơi vào máng <b>LỠ</b> cuối băng chuyền cũng tính là sai. Ít sai được nhiều ⭐.</li></ul>`); },
-  action(act, el) { if (act === 'lv') { const i = +el.dataset.i; if (!unlocked(i)) return; GAME.sel = i; card.querySelectorAll('.lv div').forEach(d => d.classList.toggle('cur', +d.dataset.i === i)); return; }
+  menu() { let c0 = 0; while (c0 < LEVELS.length - 1 && prog.stars[c0]) c0++; GAME.sel = c0; chap = GAME.chOf(c0);
+    showCard(`<h1>🏭 NHÀ KHO PHÂN LOẠI</h1><p class="sub">Kiện hàng chạy trên băng chuyền – nhấc từng kiện thả vào đúng thùng theo luật. Chọn chặng nào trước cũng được.</p>
+      <div class="chs">${CHAPS.map((q, k) => `<button data-act="chap" data-i="${k}" class="${k === chap ? 'on' : ''}" title="${q[1]}">${q[0]}<small>${q[1]}</small></button>`).join('')}</div>
+      <div class="lv">${LEVELS.map((L, i) => `<div class="${unlocked(i) ? '' : 'lock'} ${i === c0 ? 'cur' : ''} ${GAME.chOf(i) === chap ? '' : 'hide'}" data-act="lv" data-i="${i}">${unlocked(i) ? i + 1 : '🔒'}<small>${'★'.repeat(prog.stars[i] || 0) || '&nbsp;'}</small></div>`).join('')}</div>${menuButtons()}
+      <ul class="how"><li><b>Kéo</b> kiện hàng trên băng chuyền thả vào thùng đúng luật. Mỗi kiện có <b>màu</b>, <b>hình</b>, <b>con số</b> và <b>to/nhỏ</b>.</li><li>Luật gồm: <b>VÀ</b> (đúng cả hai), <b>HOẶC</b> (chỉ cần đúng một điều), <b>KHÔNG PHẢI</b> (gạch đỏ), <b>Còn lại</b>. Chặng <b>Tính rồi xếp</b>: tính nhẩm phép tính trên kiện.</li><li>Để kiện rơi vào máng <b>LỠ</b> cuối băng chuyền cũng tính là sai. Ít sai được nhiều ⭐.</li></ul>`); },
+  action(act, el) { if (act === 'chap') { chap = +el.dataset.i; card.querySelectorAll('.chs button').forEach((b, k) => b.classList.toggle('on', k === chap)); card.querySelectorAll('.lv div').forEach(d => d.classList.toggle('hide', GAME.chOf(+d.dataset.i) !== chap)); return; }
+    if (act === 'lv') { const i = +el.dataset.i; if (!unlocked(i)) return; GAME.sel = i; card.querySelectorAll('.lv div').forEach(d => d.classList.toggle('cur', +d.dataset.i === i)); return; }
     if (act === 'next') { app = 'play'; hideCard(); return loadLevel(LV + 1); } if (act === 'replay') { app = 'play'; hideCard(); return loadLevel(LV); } },
   pauseExtra() { return '<button class="btn ghost" data-act="replay">↺ Chơi lại</button>'; },
   start() { loadLevel(GAME.sel || 0); }, resize() { layout(); }, down, move, up,
