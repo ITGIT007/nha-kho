@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="51bf219d590f">
+<meta name="build" content="a8aa476d290b">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#4db6ac">
 <title>Nhà Kho Phân Loại – Băng Chuyền Thông Minh</title>
@@ -218,12 +218,16 @@
     'nha-khoa-hoc-nhi': ['#c6efe2', '🔬', '', 50, 66, 54, '🧪', 'tilt', 90, 72, 34],
     'pho-den-ghi-nho': ['#ffd2a1', '🏮', 'blink', 38, 58, 42, '🏮', 'swing', 80, 66, 48],
     'que-diem': ['#ffe3b0', '🔥', 'pulse', 78, 44, 34, '🧮', '', 50, 80, 42],
+    'che-tao-robot': ['#33475f', '🤖', 'hop', 54, 72, 54, '🔧', 'blink', 94, 38, 28],
     'robot-lap-trinh': ['#cfe0ea', '🤖', 'hop', 54, 72, 54, '⚡', 'blink', 94, 38, 28],
     'rubik-cua-be': ['#ffe0b0', '🧩', 'spin', 60, 62, 54, '✨', 'blink', 92, 34, 26],
     'tham-tu-vuon-thu': ['#d8ecb4', '🦁', '', 50, 74, 50, '🔎', 'drive', 74, 44, 38],
     'thanh-pho-nho': ['#bfe6ff', '🏙️', '', 60, 66, 60, '🚕', 'drive', 60, 96, 24],
     'theu-mot-net': ['#ffd0d8', '🧵', 'tilt', 48, 72, 46, '🪡', 'chop', 84, 46, 38],
     'tho-moc-nhi': ['#f0d0a0', '🪵', '', 56, 82, 46, '🪚', 'drive', 60, 50, 42],
+    'co-ganh': ['#f3cf9a', '♟️', 'hop', 50, 68, 54, '🏮', 'swing', 90, 40, 30],
+    'do-qua-song': ['#aee0ea', '🛶', 'tilt', 60, 82, 54, '🐐', 'hop', 60, 42, 34],
+    'day-thoc-vao-kho': ['#d9ecae', '🧑‍🌾', 'drive', 42, 66, 46, '🌾', 'tilt', 84, 72, 40],
     'tranh-bo-ruong': ['#d4ecaa', '🌾', 'tilt', 48, 68, 54, '🐲', 'hop', 86, 76, 38],
     'tuan-tra-an-toan': ['#ffe39c', '🦺', '', 52, 72, 52, '🔦', 'swing', 90, 50, 34],
     'vuon-rau': ['#cfeeb0', '🥕', 'hop', 44, 72, 44, '🥬', 'tilt', 82, 74, 42],
@@ -959,7 +963,7 @@ const GAME = {
   id: 'nkpl', title: '🏭 NHÀ KHO PHÂN LOẠI', hands: 1, tempo: 112, player: 'Thủ kho nhí', boardTitle: 'Tổng điểm các ca', fmt: s => s + ' điểm', amb: 'factory',
   tempoMul: () => 0.9 + Math.min(0.5, items.filter(it => it.st === 'belt' && it.x > W * 0.6).length * 0.15),
   camHint: '🤏 Chụm tay vào kiện hàng để nhấc, đưa tới thùng rồi mở tay để thả',
-  tutorial: () => [{ from: () => { const it = items.find(i => i.st === 'belt'); return it ? [it.x, it.y] : [W * 0.3, BY + BH / 2]; }, to: () => { const it = items.find(i => i.st === 'belt'), b = it && bins.find(q => q.f(it)) || bins[0]; return [b.x + b.w / 2, b.y + b.h * 0.4]; }, kind: 'drag', text: '📦 Nhấc kiện hàng, thả vào thùng có luật đúng với nó' }],
+  tutorial: () => [{ from: () => { const it = items.find(i => i.st === 'belt'); return it ? [it.x, it.y] : [W * 0.3, BY + BH / 2]; }, to: () => { const it = items.find(i => i.st === 'belt'), b = it && bins.find(q => q.f(it)) || bins[0]; return [b.x + b.w / 2, b.y + b.h * 0.4]; }, kind: 'drag', text: '📦 Nhấc kiện hàng, thả vào thùng có luật đúng với kiện hàng' }],
   menu() { let c0 = 0; while (c0 < LEVELS.length - 1 && prog.stars[c0]) c0++; GAME.sel = c0;
     showCard(`<h1>🏭 NHÀ KHO PHÂN LOẠI</h1><p class="sub">Kiện hàng chạy trên băng chuyền – nhấc từng kiện thả vào đúng thùng theo luật ghi trên thùng</p>
       <div class="lv">${LEVELS.map((L, i) => `<div class="${unlocked(i) ? '' : 'lock'} ${i === c0 ? 'cur' : ''}" data-act="lv" data-i="${i}">${unlocked(i) ? i + 1 : '🔒'}<small>${'★'.repeat(prog.stars[i] || 0) || '&nbsp;'}</small></div>`).join('')}</div>${menuButtons()}
